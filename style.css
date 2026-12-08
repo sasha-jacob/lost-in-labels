@@ -12,7 +12,7 @@
   font-style: normal;
   font-weight: 400 800;
   font-display: swap;
-  src: url('libs/fonts/Baloo2-latin.woff2') format('woff2');
+  src: url('Baloo2-latin.woff2') format('woff2');
 }
 
 /* Anton — a heavy, condensed poster font for the brand name only. */
@@ -21,7 +21,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('libs/fonts/Anton-latin.woff2') format('woff2');
+  src: url('Anton-latin.woff2') format('woff2');
 }
 
 :root {

@@ -229,7 +229,7 @@ function slotFileName(slotIndex, extension) {
 function loadSlot(slotIndex, extIndex) {
   const fileName = slotFileName(slotIndex, IMAGE_EXTENSIONS[extIndex]);
   loadImage(
-    'assets/' + fileName + '?v=' + ASSET_VERSION,
+    fileName + '?v=' + ASSET_VERSION,
     (img) => {
       // success
       images[slotIndex] = img;
@@ -407,7 +407,7 @@ function drawMissingImagePanel() {
   fill(179, 165, 138);
   textSize(12);
   textStyle(NORMAL);
-  text('Expected: assets/' + currentFileBase() + '.jpg  (or .png)', width / 2, y + 66);
+  text('Expected: ' + currentFileBase() + '.jpg (or .png)', width / 2, y + 66);
   text('Add the file to the assets folder and reload, or click "Next Image" to skip.', width / 2, y + 88);
 }
 
