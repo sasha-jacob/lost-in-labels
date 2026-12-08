@@ -1,0 +1,480 @@
+/* ============================================================
+   Lost In Labels — Interface 1 (annotation worker view)
+   Palette: #C2B280 sand · #E35336 vermillion · #98A869 olive
+            · #272757 deep indigo
+   Dark indigo base, sand text, vermillion actions, olive growth.
+   ============================================================ */
+
+/* Baloo 2 — a chunky, rounded, playful font, bundled locally so
+   the prototype works with no internet connection. */
+@font-face {
+  font-family: 'Baloo 2';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('libs/fonts/Baloo2-latin.woff2') format('woff2');
+}
+
+/* Anton — a heavy, condensed poster font for the brand name only. */
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('libs/fonts/Anton-latin.woff2') format('woff2');
+}
+
+:root {
+  --bg: #20204a;          /* deep indigo page background (off #272757) */
+  --surface: #2a2a58;     /* panels / bars                             */
+  --surface-2: #34346a;   /* raised elements: buttons, inputs          */
+  --border: #454585;      /* hairline borders                          */
+  --text: #ece1c8;        /* warm sand text (off #C2B280)              */
+  --muted: #b3a58a;       /* desaturated sand, secondary text          */
+  --accent: #e35336;      /* vermillion: actions, pressure, brand      */
+  --accent-hover: #f06a4e;
+  --accent-ink: #ffeee2;  /* text placed on vermillion surfaces        */
+  --olive: #98a869;       /* olive: progress, success, custom labels   */
+  --warn: #d9b26a;        /* warm sand-gold warnings                   */
+  --danger: #e35336;      /* the timer shares the pressure colour      */
+  --radius: 10px;
+
+  color-scheme: dark;     /* native scrollbars & inputs go dark too */
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;                /* the page itself never scrolls */
+  display: flex;
+  flex-direction: column;
+  font-family: 'Baloo 2', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ---------- top bar: brand + productivity metrics ---------- */
+#topbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand { display: flex; align-items: center; gap: 10px; }
+
+.brand-mark {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: 'Anton', 'Baloo 2', sans-serif;
+  font-size: 20px;
+  font-weight: 400;               /* Anton only ships one (very heavy) weight */
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.brand p  { margin: 0; font-size: 11px; color: var(--muted); }
+
+#stats { display: flex; gap: 28px; }
+
+.stat { min-width: 92px; text-align: right; }
+.stat-label {
+  display: block;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.stat-value { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* the timer shares the vermillion pressure colour */
+#stat-time { color: var(--danger); }
+
+/* the little quest-style progress bar under "Completed" */
+.stat-progress {
+  display: block;
+  height: 4px; margin-top: 4px;
+  background: var(--surface-2); border-radius: 2px;
+  overflow: hidden;
+}
+.stat-progress-fill {
+  display: block; height: 100%; width: 0%;
+  background: var(--olive); border-radius: 2px;
+  transition: width 0.25s ease;
+}
+
+.topbar-export { padding: 7px 12px; font-size: 12px; }
+
+/* ---------- page layout: the workspace fills the page ---------- */
+main { flex: 1; display: flex; min-height: 0; }
+
+#workspace {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  padding: 12px 16px 14px;
+}
+
+#workspace-header {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 0 2px 8px;
+  font-size: 12.5px; color: var(--muted);
+}
+#image-counter { font-size: 13px; font-weight: 600; color: var(--text); }
+#image-status.warn { color: var(--warn); }
+
+/* per-image task prompt / shape-limit banner */
+#image-prompt {
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 2px 8px;
+  padding: 9px 14px;
+  background: rgba(194, 178, 128, 0.12);
+  border: 1px solid rgba(194, 178, 128, 0.35);
+  border-radius: 8px;
+  font-size: 16px;            /* the task prompt is the star: keep it big */
+  line-height: 1.45;
+}
+#image-prompt.hidden { display: none; }
+.limit-chip {
+  flex-shrink: 0;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 3px 10px;
+  font-size: 12px; font-weight: 600; color: var(--text);
+}
+
+#canvas-container {
+  position: relative;          /* the p5 canvas is placed inside absolutely */
+  flex: 1; min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #20204a;         /* matches the canvas background in sketch.js */
+  user-select: none;           /* no accidental text selection while dragging */
+}
+
+#canvas-container canvas { position: absolute; top: 0; left: 0; }
+
+/* ---------- toolbar: all controls live around the image ---------- */
+#toolbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 4px 0;
+}
+
+#toolbar .category-btn {
+  display: inline-flex;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+#toolbar .custom-label-row input {
+  width: 190px;
+  flex: 0 0 auto;
+}
+
+.toolbar-minilabel {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.badge {
+  background: rgba(194, 178, 128, 0.18); color: #e6d9b8;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 10px; border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar-sep { width: 1px; height: 22px; background: var(--border); }
+
+/* running tracker of labels the annotator typed */
+#vocab-tracker {
+  flex-shrink: 0;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  margin: 10px 4px 0;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px;
+}
+#vocab-tracker.hidden { display: none; }
+#vocab-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+.toolbar-hint {
+  flex: 1 1 200px;
+  text-align: right;
+  font-size: 12px; line-height: 1.4;
+  color: var(--muted);
+}
+
+.dot { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+/* ---------- custom label field ---------- */
+.custom-label-row { display: flex; gap: 6px; }
+
+.custom-label-row input {
+  flex: 1; min-width: 0;
+  padding: 8px 10px;
+  font-family: inherit; font-size: 13px; color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 6px;
+}
+.custom-label-row input::placeholder { color: var(--muted); }
+.custom-label-row input:focus { outline: none; border-color: var(--accent); }
+.custom-label-row .btn { padding: 8px 12px; }
+
+/* ---------- buttons ---------- */
+button { font-family: inherit; }
+
+.btn {
+  padding: 8px 12px;
+  font-size: 13px; color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.btn:hover:not(:disabled) {
+  background: #3d3d78; border-color: #565697;
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btn.primary {
+  background: var(--accent); border-color: var(--accent);
+  color: var(--accent-ink); font-weight: 700;
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--accent-hover); border-color: var(--accent-hover);
+}
+
+#delete-btn:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+
+/* ---------- onboarding overlay (the intro experience) ---------- */
+#onboarding {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 50;
+}
+#onboarding.hidden { display: none; }
+
+.onb-card {
+  width: 580px; max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 26px 30px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.onb-top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.onb-dots { display: flex; gap: 6px; }
+.onb-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.onb-dots span.active { background: var(--accent); }
+.onb-eyebrow {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.onb-step h2 { margin: 0 0 10px; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.onb-step p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.6; }
+.onb-step p.onb-small { color: var(--muted); font-size: 12px; }
+.onb-step[hidden] { display: none; }
+
+.onb-list { margin: 4px 0 2px; padding-left: 18px; font-size: 13px; line-height: 1.65; }
+.onb-list li { margin-bottom: 6px; }
+
+.onb-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+
+/* the animated "how to trace an object" demo */
+.onb-demo { margin: 4px 0 14px; }
+.onb-demo-scene {
+  position: relative; height: 150px;
+  border-radius: 10px; overflow: hidden;
+  /* a tiny abstract "photo": indigo sky above, olive ground below */
+  background: linear-gradient(180deg, #34346a 0%, #34346a 62%, #56633c 62%, #56633c 100%);
+}
+.onb-demo-obj { position: absolute; border-radius: 3px; }
+.obj-a { left: 40%; top: 30%; width: 22%; height: 36%; background: #c2b280; }  /* the "object" */
+.obj-b { right: 8%;  top: 64%; width: 8%;  height: 26%; background: #e35336; } /* untouched one */
+.onb-demo-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.onb-demo-svg path {
+  stroke-dasharray: 100; stroke-dashoffset: 100;
+  animation: onbTrace 4.5s ease-in-out infinite;
+}
+.onb-demo-chip {
+  position: absolute; left: 36%; top: 5%;
+  padding: 2px 7px; border-radius: 4px;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 11px; font-weight: 700;
+  animation: onbChip 4.5s ease-in-out infinite;
+}
+@keyframes onbTrace {
+  0%  { stroke-dashoffset: 100; opacity: 1; }
+  30% { stroke-dashoffset: 0;   opacity: 1; }
+  78% { stroke-dashoffset: 0;   opacity: 1; }
+  92%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes onbChip {
+  0%, 26%   { opacity: 0; }
+  40%, 80%  { opacity: 1; }
+  92%, 100% { opacity: 0; }
+}
+
+/* ---------- submit confirmation pop-up ---------- */
+#submit-modal {
+  position: fixed; inset: 0;
+  background: rgba(10, 10, 24, 0.65);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 55;
+}
+#submit-modal.hidden { display: none; }
+
+.modal-card {
+  width: 380px; max-width: calc(100vw - 48px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 26px 28px 22px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.modal-check {
+  width: 54px; height: 54px; margin: 0 auto 12px;
+  border-radius: 50%;
+  background: rgba(152, 168, 105, 0.15);
+  border: 1px solid rgba(152, 168, 105, 0.4);
+  color: #b9c98a;
+  font-size: 24px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal-card h2 { margin: 0 0 6px; font-size: 20px; font-weight: 700; }
+.modal-card p { margin: 0 0 16px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* ---------- offboarding: the results analyzer ---------- */
+#offboarding {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 60;
+}
+#offboarding.hidden { display: none; }
+
+.offb-card {
+  position: relative;
+  width: 640px; max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 26px 30px 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.offb-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 28px; height: 28px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--surface-2); color: var(--muted);
+  font-size: 15px; line-height: 1; cursor: pointer;
+}
+.offb-close:hover { color: var(--text); border-color: #565697; }
+
+.offb-title { margin: 4px 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+
+.offb-score {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+.offb-score-num {
+  font-size: 42px; font-weight: 800; line-height: 1;
+  color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.offb-score .offb-lab { display: block; margin-bottom: 3px; }
+.offb-formula {
+  margin: 0; font-size: 11.5px; line-height: 1.5;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+}
+
+.offb-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; }
+.offb-stat {
+  background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 8px; text-align: center;
+}
+.offb-num { display: block; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.offb-lab {
+  display: block; margin-top: 2px;
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.offb-profile {
+  background: rgba(152, 168, 105, 0.15);
+  border: 1px solid rgba(152, 168, 105, 0.4);
+  color: #cdd7a6;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px; line-height: 1.5;
+  margin-bottom: 14px;
+}
+
+.offb-section { margin-bottom: 14px; }
+.offb-section h3 {
+  margin: 0 0 8px;
+  font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--muted);
+}
+
+.offb-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
+.offb-bar-label { width: 62px; flex-shrink: 0; color: var(--muted); }
+.offb-bar-track { flex: 1; height: 10px; background: var(--surface-2); border-radius: 5px; overflow: hidden; }
+.offb-bar-fill { display: block; height: 100%; background: var(--olive); border-radius: 5px; }
+.offb-bar-val {
+  width: 120px; flex-shrink: 0; text-align: right;
+  font-variant-numeric: tabular-nums; font-size: 11.5px;
+}
+
+#offb-vocab { display: flex; flex-wrap: wrap; gap: 6px; }
+.vocab-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 20px;
+  padding: 3px 10px; font-size: 12px;
+}
+.vocab-chip .dot { width: 9px; height: 9px; }
+
+.offb-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+.offb-reflection {
+  margin: 14px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent);
+  font-size: 12.5px; font-style: italic; line-height: 1.6;
+  color: var(--muted);
+}

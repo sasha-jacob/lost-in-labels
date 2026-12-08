@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!--
+    ================================================================
+    Lost In Labels — Interface 1: the annotation worker's screen
+    ---------------------------------------------------------------
+    Page structure only. All behaviour lives in sketch.js (p5.js),
+    all styling in style.css.
+    ================================================================
+  -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lost In Labels</title>
+  <!-- empty favicon stops the browser asking the server for one -->
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css?v=19" />
+</head>
+
+<body>
+  <!-- ======================================================
+       TOP BAR — brand + the three productivity metrics
+       (the values in the .stat-value spans are filled in
+        by sketch.js every time they change)
+       ====================================================== -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-mark" title="Lost In Labels" aria-label="Lost In Labels">
+        <!-- label sheet under a magnifying glass — the annotator's job in one glyph -->
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="var(--accent-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <!-- document with folded corner -->
+          <path d="M14.5 3H5.5C4.7 3 4 3.7 4 4.5v15c0 .8.7 1.5 1.5 1.5h10c.8 0 1.5-.7 1.5-1.5V6.5L14.5 3z"/>
+          <path d="M14.5 3v3.5H17"/>
+          <!-- person bust -->
+          <circle cx="8.6" cy="6.9" r="1.5"/>
+          <path d="M5.9 11.9c0-1.6 1.2-2.4 2.7-2.4s2.7.8 2.7 2.4z"/>
+          <!-- text field -->
+          <rect x="5.9" y="13.2" width="7.2" height="2.4" rx="0.5"/>
+          <!-- dotted rows -->
+          <path d="M6 17.4h1.3M9 17.4h4.5"/>
+          <path d="M6 19.1h1.3M9 19.1h4.5"/>
+          <!-- magnifying glass (lens filled to sit "on top" of the sheet) -->
+          <circle cx="16" cy="13.6" r="3.4" fill="var(--accent)"/>
+          <path d="M14.3 13.2c.2-1 1-1.7 2-1.8"/>
+          <path d="M18.5 16.4l2.9 3.1"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Lost In Labels</h1>
+        <p>Visual data annotation workspace</p>
+      </div>
+    </div>
+
+    <div id="stats">
+      <div class="stat">
+        <span class="stat-label">Time on image</span>
+        <span class="stat-value" id="stat-time">00:00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Total annotations</span>
+        <span class="stat-value" id="stat-total">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Completed</span>
+        <span class="stat-value" id="stat-completed">0 / 11</span>
+        <span class="stat-progress"><span class="stat-progress-fill" id="stat-progress-fill"></span></span>
+      </div>
+    </div>
+    <button class="btn topbar-export" id="export-btn">Export JSON</button>
+  </header>
+
+  <!-- ======================================================
+       ONBOARDING — the intro "experience" shown before any
+       labelling starts. Three steps; the timer only begins
+       after the last one. sketch.js hides this overlay when
+       the user clicks "Start annotating".
+       ====================================================== -->
+  <div id="onboarding">
+    <div class="onb-card">
+      <div class="onb-top">
+        <div class="onb-dots" id="onb-dots"><span class="active"></span><span></span><span></span></div>
+        <span class="onb-eyebrow" id="onb-eyebrow">Welcome</span>
+      </div>
+
+      <section class="onb-step" data-step="1">
+        <h2>You are the annotator</h2>
+        <p>Every AI system that "recognises" objects learned from images labelled by hand — by people doing exactly what you are about to do.</p>
+        <p>11 images will arrive one at a time. For each one, you trace an outline around every object you see and give it a label. A timer records how long you take, and when the final image is submitted you will be graded on how well you did.</p>
+      </section>
+
+      <section class="onb-step" data-step="2" hidden>
+        <h2>Trace, label, submit</h2>
+        <div class="onb-demo">
+          <div class="onb-demo-scene">
+            <div class="onb-demo-obj obj-a"></div>
+            <div class="onb-demo-obj obj-b"></div>
+            <svg class="onb-demo-svg" viewBox="0 0 100 60" preserveAspectRatio="none">
+              <path d="M 34 16 C 50 8, 66 12, 72 22 C 78 32, 74 44, 62 50 C 50 56, 36 54, 30 44 C 26 36, 28 22, 34 16 Z" pathLength="100" fill="rgba(236,225,200,0.08)" stroke="#ece1c8" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="onb-demo-chip">Object</div>
+          </div>
+        </div>
+        <ol class="onb-list">
+          <li><strong>Trace.</strong> Press and drag around an object to draw its outline — it closes itself when you let go.</li>
+          <li><strong>Label.</strong> The shape is selected automatically — click the category button, or type your own and press Enter (keys 1 / 2).</li>
+          <li><strong>Correct.</strong> Click a shape to re-select it, or press Delete to remove it.</li>
+          <li><strong>Submit.</strong> When every shape has a label, "Submit Task" unlocks — a confirmation pop-up carries you to the next image.</li>
+        </ol>
+      </section>
+
+      <section class="onb-step" data-step="3" hidden>
+        <h2>Begin the task</h2>
+        <p>Work image by image. There is no single correct answer — label what you see. Your boxes, labels and timing are recorded for this session, and when you finish you will be graded on how well you did.</p>
+        <p class="onb-small">You can export everything as JSON when you finish.</p>
+      </section>
+
+      <div class="onb-nav">
+        <button class="btn" id="onb-back" disabled>Back</button>
+        <button class="btn primary" id="onb-next">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       OFFBOARDING — the results analyzer shown after the last
+       image is submitted or skipped. Filled in by sketch.js
+       (section 13) when the session reaches its 'done' state.
+       ====================================================== -->
+  <div id="offboarding" class="hidden">
+    <div class="offb-card">
+      <button class="offb-close" id="offb-close" title="Back to workspace">&times;</button>
+      <div class="onb-eyebrow">Session complete</div>
+      <h2 class="offb-title">Your annotator profile</h2>
+
+      <div class="offb-score">
+        <div class="offb-score-num" id="offb-score">—</div>
+        <div>
+          <span class="offb-lab">Overall worker score</span>
+          <p class="offb-formula" id="offb-formula"></p>
+        </div>
+      </div>
+
+      <div class="offb-stats">
+        <div class="offb-stat"><span class="offb-num" id="offb-time">—</span><span class="offb-lab">Total time</span></div>
+        <div class="offb-stat"><span class="offb-num" id="offb-boxes">—</span><span class="offb-lab">Shapes drawn</span></div>
+        <div class="offb-stat"><span class="offb-num" id="offb-avgtime">—</span><span class="offb-lab">Avg time / image</span></div>
+        <div class="offb-stat"><span class="offb-num" id="offb-avgboxes">—</span><span class="offb-lab">Avg shapes / image</span></div>
+      </div>
+
+      <div class="offb-profile" id="offb-profile">…</div>
+
+      <div class="offb-section">
+        <h3>Time per image</h3>
+        <div id="offb-bars"></div>
+      </div>
+
+      <div class="offb-section">
+        <h3>Your label vocabulary</h3>
+        <div id="offb-vocab"></div>
+        <p class="offb-note" id="offb-vocab-note"></p>
+      </div>
+
+      <p class="offb-reflection">This number is how annotation platforms see their workers: seconds, boxes, a single percentage. What it cannot show is every judgement call you made about what an object is.</p>
+
+      <div class="onb-nav">
+        <button class="btn" id="offb-restart">Restart session</button>
+        <button class="btn primary" id="offb-export">Export annotations (JSON)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================
+       SUBMIT CONFIRMATION — pops up when a task is submitted.
+       Carries the user straight to the next image, or back to
+       review their boxes. sketch.js fills in the summary line.
+       ====================================================== -->
+  <div id="submit-modal" class="hidden">
+    <div class="modal-card">
+      <div class="modal-check">&#10003;</div>
+      <h2>Task submitted</h2>
+      <p id="submit-modal-info">…</p>
+      <div class="onb-nav">
+        <button class="btn" id="modal-review">Review boxes</button>
+        <button class="btn primary" id="modal-next">Next Image &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- ====================================================
+         WORKSPACE — progress line + the p5.js canvas
+         (p5 draws the image and all bounding boxes into
+          #canvas-container)
+         ==================================================== -->
+    <section id="workspace">
+      <div id="workspace-header">
+        <span id="image-counter">Loading…</span>
+        <span id="image-status"></span>
+      </div>
+      <!-- per-image task prompt / box limit (shown only when set) -->
+      <div id="image-prompt" class="hidden">
+        <span id="image-prompt-text"></span>
+        <span class="limit-chip" id="image-prompt-limit"></span>
+      </div>
+      <div id="canvas-container"></div>
+
+      <!-- ====================================================
+           LABEL TRACKER — every label the annotator types shows up
+           here with a live count, and disappears when no shape
+           with that label remains anywhere in the session.
+           ==================================================== -->
+      <div id="vocab-tracker" class="hidden">
+        <span class="toolbar-minilabel">Your labels</span>
+        <span id="vocab-chips"></span>
+      </div>
+
+      <!-- ====================================================
+           TOOLBAR — all controls now live around the image:
+           labelling (left), corrections (middle), task
+           actions (right).
+           ==================================================== -->
+      <div id="toolbar">
+        <div id="category-buttons">
+          <!-- the fixed-category button is built by sketch.js from
+               FIXED_CATEGORY — to rename it, edit sketch.js -->
+        </div>
+        <div class="custom-label-row">
+          <input id="custom-label-input" type="text" maxlength="30" placeholder="Or your own label…" />
+          <button class="btn" id="custom-label-btn">Label</button>
+        </div>
+        <span class="toolbar-minilabel">Shapes</span>
+        <span class="badge" id="ann-count">0</span>
+        <span class="toolbar-sep"></span>
+        <button class="btn" id="delete-btn" disabled>Delete</button>
+        <button class="btn" id="clear-btn" disabled>Clear</button>
+        <span class="toolbar-sep"></span>
+        <button class="btn primary" id="submit-btn" disabled>Submit Task</button>
+        <button class="btn" id="next-btn" disabled>Next Image &rarr;</button>
+        <span id="category-hint" class="toolbar-hint"></span>
+      </div>
+    </section>
+  </main>
+
+  <!-- p5.js first, then our sketch (order matters) -->
+  <script src="libs/p5.min.js"></script>
+  <script src="sketch.js?v=19"></script>
+</body>
+</html>
